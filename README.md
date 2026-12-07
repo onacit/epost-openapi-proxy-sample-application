@@ -22,6 +22,36 @@ All of these settings are in [`src/main/resources/application.yaml`](src/main/re
 
 The response cache is held in each instance's memory. Instances don't share it, and a restart clears it.
 
+### What gets cached
+
+Spring Cloud Gateway caches only bodyless `GET` requests whose responses are `200`, `206`, or `301`, and it skips
+responses the upstream marks with `Cache-Control: no-store` or `private`. Every route in this application is `GET`.
+The cache key includes the full query string, so requests that differ in any parameter are cached separately.
+
+The upstream reports most errors, such as an unregistered service key (`<returnCode>30</returnCode>`), inside a `200`
+response. Those responses are cached too and are served for up to `8m`, even after the cause is fixed. Restart the
+application to clear them.
+
+### Checking that the cache works
+
+Send the same request twice:
+
+```commandline
+$ URL='http://localhost:8080/postal/retrieveNewAdressAreaCdService/retrieveNewAdressAreaCdService/getNewAddressListAreaCd?searchSe=road&srchwrd=%EC%84%B8%EC%A2%85%EB%A1%9C'
+$ curl -s -o /dev/null -D - -w 'time=%{time_total}\n' "$URL"
+$ curl -s -o /dev/null -D - -w 'time=%{time_total}\n' "$URL"
+```
+
+A cached response has these signs:
+
+* it has a `Cache-Control: max-age=<seconds-left>` header, whose value is at most `480` (the `8m` time-to-live) and decreases as the entry ages
+* its `Date` header is the same as the first response's
+* it comes back in a few milliseconds, without a round trip to `openapi.epost.go.kr`
+
+To count the calls that actually reach the upstream, run with
+`-Dspring-boot.run.arguments=--logging.level.reactor.netty.http.client=DEBUG`. A cache hit adds no `WRITE` line from
+`reactor.netty.http.client.HttpClient`.
+
 ## Requirements
 
 * Java 25 or later
