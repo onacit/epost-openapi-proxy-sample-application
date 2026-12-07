@@ -23,21 +23,23 @@ spring:
     name: epost-openapi-proxy-sample-application
   cloud:
     gateway:
-      filter:
-        local-response-cache:
-          enabled: true    # default: false
-          size: 32MB       # default: not-specified
-          time-to-live: 8m # default: 5m
-      global-filter:
-        local-response-cache:
-          enabled: true    # default: true
-      httpclient:
-        # https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway/http-timeouts-configuration.html
-        connect-timeout: 1024  # connect-timeout must be specified in milliseconds.
-        response-timeout: PT8S # response-timeout must be specified as a java.time.Duration
-        wiretap: true
-      httpserver:
-        wiretap: true
+      server:
+        webflux:
+          filter:
+            local-response-cache:
+              enabled: true    # default: false
+              size: 32MB       # default: not-specified
+              time-to-live: 8m # default: 5m
+          global-filter:
+            local-response-cache:
+              enabled: true    # default: true
+          httpclient:
+            # https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway/http-timeouts-configuration.html
+            connect-timeout: 1024  # connect-timeout must be specified in milliseconds.
+            response-timeout: PT8S # response-timeout must be specified as a java.time.Duration
+            wiretap: true
+          httpserver:
+            wiretap: true
   profiles:
     default: development
     group:
