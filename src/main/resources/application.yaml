@@ -51,6 +51,16 @@ spring:
 
 springdoc:
   show-actuator: true
+  # set explicitly; otherwise SpringDoc warns that these endpoints are enabled by default
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    # HV000271 (@Valid on a container) is raised for Spring Cloud Gateway's own GatewayProperties, not this application
+    org.hibernate.validator.internal.metadata.aggregated.CascadingMetaDataBuilder: ERROR
 
 ---
 
