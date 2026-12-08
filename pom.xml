@@ -51,8 +51,13 @@
       <groupId>io.github.jinahya</groupId>
       <artifactId>epost-openapi-proxy</artifactId>
       <!-- https://central.sonatype.com/artifact/io.github.jinahya/epost-openapi-proxy/versions -->
-      <version>0.7.0</version>
+      <version>0.8.0</version>
       <scope>compile</scope>
+    </dependency>
+    <dependency><!-- the cache provider for both the gateway's local response cache and the /api caches -->
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
+      <scope>runtime</scope>
     </dependency>
   </dependencies>
 

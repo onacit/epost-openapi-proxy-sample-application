@@ -4,25 +4,34 @@ A runnable [Spring Boot](https://spring.io/projects/spring-boot) application hos
 [epost-openapi-proxy](https://github.com/jinahya/epost-openapi-proxy), a proxy for `openapi.epost.go.kr` built on
 [Spring Cloud Gateway](https://spring.io/projects/spring-cloud-gateway).
 
-`epost-openapi-proxy` is a library: it has no `main` class and no executable jar. It provides the routes, the
-filter that adds the `ServiceKey`, the REST/HAL API under `/api`, and per-profile configuration files. This application
-runs it, configures it for deployment, and serves as a reference for embedding the library in your own application.
+`epost-openapi-proxy` is an *application module*: it provides the routes, the filter that adds the `ServiceKey`, and the
+REST/HAL API under `/api`, but no application class (`@SpringBootApplication`) and no application properties. This
+application supplies both, wrapping the module into a dedicated proxy application, and serves as a reference for doing
+the same in your own application.
 
 ## What this application adds
 
-| Feature           | Setting                                                                                                                |
-|-------------------|------------------------------------------------------------------------------------------------------------------------|
-| Response caching  | Spring Cloud Gateway's in-memory local response cache on every route: up to `32MB`, entries live for `8m`              |
-| Upstream timeouts | connect: `1024` ms, response: `PT8S`                                                                                   |
-| Service key       | read from the `SERVICE_KEY` environment variable                                                                       |
-| Profiles          | `development` (default) and `production`; `production` turns off wire and request-line logging                         |
-| API docs          | Swagger UI (`/swagger-ui.html`) and OpenAPI (`/v3/api-docs`), with actuator endpoints included                         |
+| Feature            | Setting                                                                                                    |
+|--------------------|------------------------------------------------------------------------------------------------------------|
+| Routes             | imported from `classpath:epost-openapi-proxy-routes.yaml`, bundled in `epost-openapi-proxy`                |
+| Response caching   | Spring Cloud Gateway's in-memory local response cache on every route: up to `32MB`, entries live for `8m` |
+| `/api` caching     | `@EnableCaching` with Caffeine (`async` mode): up to `1024` entries per cache, entries live for `1h`       |
+| Upstream timeouts  | connect: `1024` ms, response: `PT8S`                                                                       |
+| Service key        | read from the `SERVICE_KEY` environment variable                                                           |
+| Error bodies       | RFC 9457 problem details (e.g. an upstream error on `/api` becomes a `502` with `returnCode` and `errMsg`) |
+| Profiles           | `development` (default) turns on wire logging; `production` turns it off                                  |
+| Log masking        | `logback-spring.xml` replaces the service key in log messages with `****`                                  |
+| API docs           | Swagger UI (`/swagger-ui.html`) and OpenAPI (`/v3/api-docs`), with actuator endpoints included             |
 
-All of these settings are in [`src/main/resources/application.yaml`](src/main/resources/application.yaml).
+Most of these settings are in [`src/main/resources/application.yaml`](src/main/resources/application.yaml); the
+per-profile ones are in [`application-development.yaml`](src/main/resources/application-development.yaml) and
+[`application-production.yaml`](src/main/resources/application-production.yaml). The `/api` caching is turned on, and
+its `CacheManager` chosen over the gateway's, in
+[`Application`](src/main/java/com/github/onacit/epost/openapi/proxy/Application.java).
 
-The response cache is held in each instance's memory. Instances don't share it, and a restart clears it.
+Both caches are held in each instance's memory. Instances don't share them, and a restart clears them.
 
-### What gets cached
+### What gets cached on `/postal/...`
 
 Spring Cloud Gateway caches only bodyless `GET` requests whose responses are `200`, `206`, or `301`, and it skips
 responses the upstream marks with `Cache-Control: no-store` or `private`. Every route in this application is `GET`.
@@ -31,6 +40,9 @@ The cache key includes the full query string, so requests that differ in any par
 The upstream reports most errors, such as an unregistered service key (`<returnCode>30</returnCode>`), inside a `200`
 response. Those responses are cached too and are served for up to `8m`, even after the cause is fixed. Restart the
 application to clear them.
+
+On `/api/...`, failed upstream responses (including `200` responses that carry an error) are not cached. Set
+`spring.cache.type=none` to turn the `/api` caching off.
 
 ### Checking that the cache works
 
@@ -50,7 +62,7 @@ A cached response has these signs:
 
 To count the calls that actually reach the upstream, run with
 `-Dspring-boot.run.arguments=--logging.level.reactor.netty.http.client=DEBUG`. A cache hit adds no `WRITE` line from
-`reactor.netty.http.client.HttpClient`.
+`reactor.netty.http.client.HttpClient`. The service key in those lines is printed as `****`.
 
 ## Requirements
 
@@ -77,6 +89,7 @@ The application listens on port `8080`.
 | Path                    | Description                                                              |
 |-------------------------|--------------------------------------------------------------------------|
 | `/postal/...`           | proxied to `http://openapi.epost.go.kr/postal/...` with `ServiceKey` added |
+| `/trace/...`            | proxied to `http://openapi.epost.go.kr/trace/...` with `ServiceKey` added  |
 | `/api/...`              | REST/HAL API provided by `epost-openapi-proxy`                           |
 | `/swagger-ui.html`      | Swagger UI                                                               |
 | `/v3/api-docs`          | OpenAPI document                                                         |

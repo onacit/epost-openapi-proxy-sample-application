@@ -1,26 +1,37 @@
 epost:
   openapi:
     proxy:
-      service-key: ${SERVICE_KEY}
+      service-key: ${SERVICE_KEY} # URL-decoded
 
 #management:
+#  endpoint:
+#    gateway:
+#      access: read-only # never unrestricted: POST /actuator/gateway/routes could add a route leaking the service key
+#    health:
+#      show-details: always
 #  endpoints:
 #    web:
 #      exposure:
 #        include:
 #          - gateway
-#  endpoint:
-#    gateway:
-#      enabled: true
-#    health:
-#      show-details: always
+#          - health
 
 # https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway/global-filters.html#local-cache-response-global-filter
 # https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway/gatewayfilter-factories/local-cache-response-filter.html
 # https://cloud.spring.io/spring-cloud-gateway/reference/html/appendix.html#common-application-properties
 spring:
+  config:
+    import: classpath:epost-openapi-proxy-routes.yaml # routes bundled in epost-openapi-proxy
   application:
     name: epost-openapi-proxy-sample-application
+  cache: # the /api caches; effective with @EnableCaching on the application class
+    type: caffeine
+    caffeine:
+      cache-mode: async # required; the /api services return Mono
+      spec: maximumSize=1024,expireAfterWrite=1h
+  webflux:
+    problemdetails:
+      enabled: true # RFC 9457 error bodies (e.g., upstream errors -> 502 with returnCode/errMsg)
   cloud:
     gateway:
       server:
@@ -37,17 +48,9 @@ spring:
             # https://docs.spring.io/spring-cloud-gateway/reference/spring-cloud-gateway/http-timeouts-configuration.html
             connect-timeout: 1024  # connect-timeout must be specified in milliseconds.
             response-timeout: PT8S # response-timeout must be specified as a java.time.Duration
-            wiretap: true
-          httpserver:
-            wiretap: true
+            # wiretap: see application-development.yaml and application-production.yaml
   profiles:
-    default: development
-    group:
-      development:
-        - dev
-      production:
-        - dev
-        - prod
+    default: development # application-development.yaml; application-production.yaml with --spring.profiles.active=production
 
 springdoc:
   show-actuator: true
@@ -56,24 +59,12 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+    operationsSorter: alpha
+    tagsSorter: alpha
 
 logging:
   level:
     # HV000271 (@Valid on a container) is raised for Spring Cloud Gateway's own GatewayProperties, not this application
     org.hibernate.validator.internal.metadata.aggregated.CascadingMetaDataBuilder: ERROR
-
----
-
-spring:
-  config:
-    activate:
-      on-profile: dev
-    import: application-development.yaml
-
----
-
-spring:
-  config:
-    activate:
-      on-profile: prod
-    import: classpath:application-production.yaml
+    # the gateway's local response cache ('response-cache') is built without recordStats(); only 'cache.size' is metered
+    io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics: ERROR
