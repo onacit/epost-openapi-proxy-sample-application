@@ -11,4 +11,10 @@
     <appender-ref ref="CONSOLE"/>
   </root>
 
+  <!-- wire logging (spring.cloud.gateway.server.webflux.http{client,server}.wiretap) is printed at reactor.netty DEBUG -->
+  <springProfile name="development">
+    <logger name="org.springframework.cloud.gateway" level="TRACE"/>
+    <logger name="reactor.netty" level="DEBUG"/>
+  </springProfile>
+
 </configuration>
