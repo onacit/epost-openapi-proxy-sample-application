@@ -61,19 +61,20 @@ A cached response has these signs:
 * it comes back in a few milliseconds, without a round trip to `openapi.epost.go.kr`
 
 To count the calls that actually reach the upstream, run with
-`-Dspring-boot.run.arguments=--logging.level.reactor.netty.http.client=DEBUG`. A cache hit adds no `WRITE` line from
+`--args='--logging.level.reactor.netty.http.client=DEBUG'`. A cache hit adds no `WRITE` line from
 `reactor.netty.http.client.HttpClient`. The service key in those lines is printed as `****`.
 
 ## Requirements
 
 * Java 25 or later
-* Maven 3.6.3 or later
+* nothing else; the Gradle wrapper (`./gradlew`) downloads Gradle, and a Java 25 toolchain is picked up from the local
+  installations
 * A service key (`인증키`) issued by [공공데이터포털](https://www.data.go.kr)
 
 ## How to run
 
 ```commandline
-$ SERVICE_KEY=<your-own-URL-DECODED-service-key> mvn spring-boot:run
+$ SERVICE_KEY=<your-own-URL-DECODED-service-key> ./gradlew bootRun
 ```
 
 Use the URL-**decoded** form of the key.
@@ -81,7 +82,14 @@ Use the URL-**decoded** form of the key.
 To run with the `production` profile:
 
 ```commandline
-$ SERVICE_KEY=<your-own-URL-DECODED-service-key> mvn spring-boot:run -Dspring-boot.run.profiles=production
+$ SERVICE_KEY=<your-own-URL-DECODED-service-key> ./gradlew bootRun --args='--spring.profiles.active=production'
+```
+
+To build an executable jar and run it:
+
+```commandline
+$ ./gradlew build
+$ SERVICE_KEY=<your-own-URL-DECODED-service-key> java --enable-native-access=ALL-UNNAMED -jar build/libs/epost-openapi-proxy-sample-application-0.0.1-SNAPSHOT.jar
 ```
 
 The application listens on port `8080`.
