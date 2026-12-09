@@ -5,9 +5,9 @@ A runnable [Spring Boot](https://spring.io/projects/spring-boot) application hos
 [Spring Cloud Gateway](https://spring.io/projects/spring-cloud-gateway).
 
 `epost-openapi-proxy` is an *application module*: it provides the routes, the filter that adds the `ServiceKey`, and the
-REST/HAL API under `/api`, but no application class (`@SpringBootApplication`) and no application properties. This
-application supplies both, wrapping the module into a dedicated proxy application, and serves as a reference for doing
-the same in your own application.
+REST API (plain JSON) under `/api`, but no application class (`@SpringBootApplication`) and no application properties.
+This application supplies both, wrapping the module into a dedicated proxy application, and serves as a reference for
+doing the same in your own application.
 
 ## What this application adds
 
@@ -90,7 +90,7 @@ The application listens on port `8080`.
 |-------------------------|--------------------------------------------------------------------------|
 | `/postal/...`           | proxied to `http://openapi.epost.go.kr/postal/...` with `ServiceKey` added |
 | `/trace/...`            | proxied to `http://openapi.epost.go.kr/trace/...` with `ServiceKey` added  |
-| `/api/...`              | REST/HAL API provided by `epost-openapi-proxy`                           |
+| `/api/...`              | REST API (JSON, NDJSON) provided by `epost-openapi-proxy`                |
 | `/swagger-ui.html`      | Swagger UI                                                               |
 | `/v3/api-docs`          | OpenAPI document                                                         |
 | `/actuator/health`      | health check                                                             |
